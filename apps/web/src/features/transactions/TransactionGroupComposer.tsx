@@ -126,12 +126,14 @@ function normalizeDecimalInput(value: string) {
   const [whole = "", ...decimalParts] = normalized.split(",");
 
   return decimalParts.length > 0
-    ? `${whole.slice(0, 8)},${decimalParts.join("").slice(0, 2)}`
+    ? `${whole.slice(0, 8) || "0"},${decimalParts.join("").slice(0, 2)}`
     : whole.slice(0, 8);
 }
 
 function toApiAmount(value: string) {
-  return value.trim().replace(",", ".");
+  const normalized = value.trim().replace(",", ".");
+
+  return normalized.startsWith(".") ? `0${normalized}` : normalized;
 }
 
 function parseAmount(value: string) {
