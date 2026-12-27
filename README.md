@@ -286,7 +286,7 @@ The original technical README has been moved out of the GitHub landing page and 
   <tr>
     <td align="center" width="25%">
       <a href="docs/api-reference.md">
-        <img src="https://api.iconify.design/lucide:terminal.svg?color=%230f766e" alt="API and setup reference" height="46" />
+        <img src="docs/assets/documentation/api-setup.svg" alt="API and setup reference" height="46" />
         <br />
         <strong>API & Setup</strong>
       </a>
@@ -295,7 +295,7 @@ The original technical README has been moved out of the GitHub landing page and 
     </td>
     <td align="center" width="25%">
       <a href="docs/architecture.md">
-        <img src="https://api.iconify.design/lucide:blocks.svg?color=%230f766e" alt="Architecture" height="46" />
+        <img src="docs/assets/documentation/architecture.svg" alt="Architecture" height="46" />
         <br />
         <strong>Architecture</strong>
       </a>
@@ -304,7 +304,7 @@ The original technical README has been moved out of the GitHub landing page and 
     </td>
     <td align="center" width="25%">
       <a href="docs/database.md">
-        <img src="https://api.iconify.design/lucide:database.svg?color=%230f766e" alt="Database" height="46" />
+        <img src="docs/assets/documentation/database.svg" alt="Database" height="46" />
         <br />
         <strong>Database</strong>
       </a>
@@ -313,7 +313,7 @@ The original technical README has been moved out of the GitHub landing page and 
     </td>
     <td align="center" width="25%">
       <a href="docs/frontend.md">
-        <img src="https://api.iconify.design/lucide:panels-top-left.svg?color=%230f766e" alt="Frontend" height="46" />
+        <img src="docs/assets/documentation/frontend.svg" alt="Frontend" height="46" />
         <br />
         <strong>Frontend</strong>
       </a>
@@ -324,7 +324,7 @@ The original technical README has been moved out of the GitHub landing page and 
   <tr>
     <td align="center" width="25%">
       <a href="docs/security.md">
-        <img src="https://api.iconify.design/lucide:shield-check.svg?color=%230f766e" alt="Security" height="46" />
+        <img src="docs/assets/documentation/security.svg" alt="Security" height="46" />
         <br />
         <strong>Security</strong>
       </a>
@@ -333,7 +333,7 @@ The original technical README has been moved out of the GitHub landing page and 
     </td>
     <td align="center" width="25%">
       <a href="docs/testing-and-observability.md">
-        <img src="https://api.iconify.design/lucide:test-tube.svg?color=%230f766e" alt="Testing and observability" height="46" />
+        <img src="docs/assets/documentation/testing-monitoring.svg" alt="Testing and observability" height="46" />
         <br />
         <strong>Testing & Monitoring</strong>
       </a>
@@ -342,7 +342,7 @@ The original technical README has been moved out of the GitHub landing page and 
     </td>
     <td align="center" width="25%">
       <a href="docs/roadmap.md">
-        <img src="https://api.iconify.design/lucide:map.svg?color=%230f766e" alt="Roadmap" height="46" />
+        <img src="docs/assets/documentation/roadmap.svg" alt="Roadmap" height="46" />
         <br />
         <strong>Roadmap</strong>
       </a>
@@ -351,7 +351,7 @@ The original technical README has been moved out of the GitHub landing page and 
     </td>
     <td align="center" width="25%">
       <a href="docs/email-verification.md">
-        <img src="https://api.iconify.design/lucide:mail-check.svg?color=%230f766e" alt="Email verification" height="46" />
+        <img src="docs/assets/documentation/email-verification.svg" alt="Email verification" height="46" />
         <br />
         <strong>Email Verification</strong>
       </a>
