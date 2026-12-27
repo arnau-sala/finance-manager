@@ -126,12 +126,14 @@ function normalizeDecimalInput(value: string) {
   const [whole = "", ...decimalParts] = normalized.split(",");
 
   return decimalParts.length > 0
-    ? `${whole.slice(0, 8)},${decimalParts.join("").slice(0, 2)}`
+    ? `${whole.slice(0, 8) || "0"},${decimalParts.join("").slice(0, 2)}`
     : whole.slice(0, 8);
 }
 
 function toApiAmount(value: string) {
-  return value.trim().replace(",", ".");
+  const normalized = value.trim().replace(",", ".");
+
+  return normalized.startsWith(".") ? `0${normalized}` : normalized;
 }
 
 function parseAmount(value: string) {
@@ -1350,8 +1352,6 @@ export function TransactionGroupComposer({
           group.transactions.map((transaction) => [transaction.id, transaction])
         );
         const nextPersistedIdsByDraftId = new Map<string, string>();
-        const updateRequests: Promise<unknown>[] = [];
-
         for (const line of lines) {
           if (line.persistedId) {
             const existingTransaction = existingTransactionsById.get(
@@ -1362,12 +1362,10 @@ export function TransactionGroupComposer({
               existingTransaction &&
               hasGroupLineChanged(line, existingTransaction)
             ) {
-              updateRequests.push(
-                updateGroupTransaction(
-                  group.id,
-                  line.persistedId,
-                  lineToInput(line)
-                )
+              await updateGroupTransaction(
+                group.id,
+                line.persistedId,
+                lineToInput(line)
               );
             }
           } else {
@@ -1386,8 +1384,6 @@ export function TransactionGroupComposer({
           }
         }
 
-        await Promise.all(updateRequests);
-
         const persistedIds = new Set(
           lines.flatMap((line) => {
             const persistedId =
@@ -1395,11 +1391,13 @@ export function TransactionGroupComposer({
             return persistedId ? [persistedId] : [];
           })
         );
-        await Promise.all(
-          group.transactions
-            .filter((existing) => !persistedIds.has(existing.id))
-            .map((existing) => deleteGroupTransaction(group.id, existing.id))
+        const transactionsToDelete = group.transactions.filter(
+          (existing) => !persistedIds.has(existing.id)
         );
+
+        for (const existing of transactionsToDelete) {
+          await deleteGroupTransaction(group.id, existing.id);
+        }
 
         const orderedTransactionIds = lines.flatMap((line) => {
           const persistedId =
