@@ -10517,102 +10517,29 @@ html.desktop-app-route .stats-view-stage {
   color: var(--color-danger);
 }
 
-.shortcuts-token-settings__body {
-  display: grid;
-  gap: 10px;
+.shortcuts-token-reveal-card {
+  gap: 12px;
+  text-align: left;
 }
 
-.shortcuts-token-settings__status {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 42px;
-}
-
-.shortcuts-token-settings__icon {
-  width: 32px;
-  height: 32px;
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  color: var(--color-primary);
-}
-
-.shortcuts-token-settings__icon svg {
-  width: 21px;
-  height: 21px;
-  stroke-width: 1.8;
-}
-
-.shortcuts-token-settings__status strong,
-.shortcuts-token-settings__status span:not(.shortcuts-token-settings__icon) {
+.shortcuts-token-reveal-value {
   display: block;
-}
-
-.shortcuts-token-settings__status strong {
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.shortcuts-token-settings__status div > span {
-  margin-top: 2px;
-  color: var(--color-text-muted);
-  font-size: 12px;
-}
-
-.shortcuts-token-settings__secret {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 7px 8px 7px 11px;
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-}
-
-.shortcuts-token-settings__secret code {
-  min-width: 0;
-  overflow-wrap: anywhere;
+  padding: 10px;
   color: var(--color-text);
-  font-size: 11px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-align: center;
   user-select: text;
   -webkit-user-select: text;
 }
 
-.shortcuts-token-settings__icon-button {
-  width: 34px;
-  height: 34px;
-  flex: 0 0 auto;
-  color: var(--color-primary);
-}
-
-.shortcuts-token-settings__icon-button svg,
-.shortcuts-token-settings__button svg {
-  width: 16px;
-  height: 16px;
-  flex: 0 0 auto;
-}
-
-.shortcuts-token-settings__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.shortcuts-token-settings__button {
-  min-height: 38px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 0 13px;
-  font-size: 13px;
-}
-
-.shortcuts-token-settings__button--danger {
-  color: var(--color-danger);
-  background: var(--color-danger-soft);
+.shortcuts-token-reveal-notice {
+  margin-top: 14px;
 }
 
 .shortcuts-token-settings__message {

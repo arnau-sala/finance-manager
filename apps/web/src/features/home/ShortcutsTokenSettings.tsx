@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Check, Copy, KeyRound, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Check, Copy, KeyRound, RotateCcw, Trash2 } from "lucide-react";
 
 import { ActionButton } from "../../components/ui/ActionButton";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
@@ -12,28 +12,34 @@ import {
   type ShortcutTokenStatus,
 } from "./shortcuts-api";
 
-type DialogMode = "replace" | "revoke" | null;
+type DialogMode = "create" | "reset" | "revoke" | "reveal" | null;
 
-function formatDate(value: string | null) {
-  if (!value) {
-    return "";
-  }
+type RenderActionOptions = {
+  label: string;
+  icon: ReactNode;
+  tone?: "default" | "danger";
+  onClick: () => void;
+};
 
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-  }).format(new Date(value));
-}
+type ShortcutsTokenSettingsProps = {
+  onAvailabilityChange: (available: boolean) => void;
+  renderAction: (options: RenderActionOptions) => ReactNode;
+};
 
-export function ShortcutsTokenSettings() {
+export function ShortcutsTokenSettings({
+  onAvailabilityChange,
+  renderAction,
+}: ShortcutsTokenSettingsProps) {
   const [status, setStatus] = useState<ShortcutTokenStatus | null>(null);
   const [isAvailable, setIsAvailable] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [statusLoadFailed, setStatusLoadFailed] = useState(false);
   const [isWorking, setIsWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [dialogMode, setDialogMode] = useState<DialogMode>(null);
   const [revealedToken, setRevealedToken] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const copiedTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -43,6 +49,8 @@ export function ShortcutsTokenSettings() {
         if (isMounted) {
           setStatus(nextStatus);
           setIsAvailable(true);
+          setStatusLoadFailed(false);
+          onAvailabilityChange(true);
         }
       })
       .catch((requestError: unknown) => {
@@ -52,10 +60,13 @@ export function ShortcutsTokenSettings() {
 
         if (requestError instanceof ShortcutSettingsError && requestError.status === 404) {
           setIsAvailable(false);
+          onAvailabilityChange(false);
           return;
         }
 
         setIsAvailable(true);
+        setStatusLoadFailed(true);
+        onAvailabilityChange(true);
         setError(requestError instanceof Error ? requestError.message : "Unable to load token settings");
       })
       .finally(() => {
@@ -66,13 +77,15 @@ export function ShortcutsTokenSettings() {
 
     return () => {
       isMounted = false;
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
     };
-  }, []);
+  }, [onAvailabilityChange]);
 
   async function handleCreateToken() {
     setIsWorking(true);
     setError(null);
-    setNotice(null);
 
     try {
       const created = await createShortcutToken();
@@ -83,13 +96,12 @@ export function ShortcutsTokenSettings() {
         expiresAt: created.expiresAt,
         lastUsedAt: null,
       });
-      setNotice("Copy the token now. It will not be shown again.");
       setCopied(false);
+      setDialogMode("reveal");
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to create token");
     } finally {
       setIsWorking(false);
-      setDialogMode(null);
     }
   }
 
@@ -101,12 +113,11 @@ export function ShortcutsTokenSettings() {
       await revokeShortcutToken();
       setStatus({ active: false, createdAt: null, expiresAt: null, lastUsedAt: null });
       setRevealedToken(null);
-      setNotice("Shortcut token revoked.");
+      setDialogMode(null);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to revoke token");
     } finally {
       setIsWorking(false);
-      setDialogMode(null);
     }
   }
 
@@ -118,98 +129,142 @@ export function ShortcutsTokenSettings() {
     try {
       await copyTextToClipboard(revealedToken);
       setCopied(true);
-      setNotice("Token copied.");
+      setError(null);
+
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+
+      copiedTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        copiedTimerRef.current = null;
+      }, 1600);
     } catch {
       setError("Clipboard access is unavailable. Select and copy the token instead.");
     }
+  }
+
+  function closeDialog() {
+    if (isWorking) {
+      return;
+    }
+
+    setDialogMode(null);
+    setRevealedToken(null);
+    setCopied(false);
+    setError(null);
   }
 
   if (isLoading || !isAvailable) {
     return null;
   }
 
-  const isDialogOpen = dialogMode !== null;
-  const isRevokeDialog = dialogMode === "revoke";
+  const isActive = status?.active ?? false;
+  const isCreateDialogOpen = dialogMode === "create" || dialogMode === "reset";
+  const isRevokeDialogOpen = dialogMode === "revoke";
+  const isRevealDialogOpen = dialogMode === "reveal" && revealedToken !== null;
 
   return (
     <>
-      <section className="profile-section shortcuts-token-settings" aria-labelledby="shortcuts-token-title">
-        <h2 id="shortcuts-token-title">Apple Pay Shortcuts</h2>
-
-        <div className="shortcuts-token-settings__body">
-          <div className="shortcuts-token-settings__status">
-            <span className="shortcuts-token-settings__icon" aria-hidden="true">
-              <ShieldCheck />
-            </span>
-            <div>
-              <strong>{status?.active ? "Token active" : "No active token"}</strong>
-              <span>
-                {status?.active
-                  ? `Expires ${formatDate(status.expiresAt)}`
-                  : "Personal access for your iOS Shortcut"}
-              </span>
-            </div>
-          </div>
-
-          {revealedToken ? (
-            <div className="shortcuts-token-settings__secret">
-              <code>{revealedToken}</code>
-              <ActionButton
-                className="shortcuts-token-settings__icon-button"
-                shape="icon"
-                type="button"
-                aria-label={copied ? "Token copied" : "Copy token"}
-                title={copied ? "Copied" : "Copy token"}
-                onClick={() => void handleCopyToken()}
-              >
-                {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-              </ActionButton>
-            </div>
-          ) : null}
-
-          {error ? <p className="shortcuts-token-settings__message shortcuts-token-settings__message--error" role="alert">{error}</p> : null}
-          {notice ? <p className="shortcuts-token-settings__message" role="status">{notice}</p> : null}
-
-          <div className="shortcuts-token-settings__actions">
-            <ActionButton
-              className="shortcuts-token-settings__button"
-              type="button"
-              disabled={isWorking}
-              onClick={() => status?.active ? setDialogMode("replace") : void handleCreateToken()}
-            >
-              {status?.active ? <RotateCcw aria-hidden="true" /> : <KeyRound aria-hidden="true" />}
-              {status?.active ? "Replace token" : "Create token"}
-            </ActionButton>
-            {status?.active ? (
-              <ActionButton
-                className="shortcuts-token-settings__button shortcuts-token-settings__button--danger"
-                type="button"
-                disabled={isWorking}
-                onClick={() => setDialogMode("revoke")}
-              >
-                <Trash2 aria-hidden="true" />
-                Revoke
-              </ActionButton>
-            ) : null}
-          </div>
-        </div>
-      </section>
+      {!statusLoadFailed
+        ? renderAction({
+            label: isActive ? "Reset Shortcut token" : "Create Shortcut token",
+            icon: isActive ? <RotateCcw aria-hidden="true" /> : <KeyRound aria-hidden="true" />,
+            onClick: () => {
+              setError(null);
+              setDialogMode(isActive ? "reset" : "create");
+            },
+          })
+        : null}
+      {isActive && !statusLoadFailed
+        ? renderAction({
+            label: "Revoke Shortcut token",
+            icon: <Trash2 aria-hidden="true" />,
+            tone: "danger",
+            onClick: () => {
+              setError(null);
+              setDialogMode("revoke");
+            },
+          })
+        : null}
+      {error && !dialogMode ? (
+        <p className="shortcuts-token-settings__message shortcuts-token-settings__message--error" role="alert">
+          {error}
+        </p>
+      ) : null}
 
       <ConfirmDialog
-        open={isDialogOpen}
-        title={isRevokeDialog ? "Revoke Shortcut token?" : "Replace Shortcut token?"}
-        description={isRevokeDialog
-          ? "Your iOS Shortcut will stop working until you create a new token."
-          : "The current token will stop working immediately. The new token will only be shown once."}
-        confirmLabel={isRevokeDialog ? "Revoke token" : "Replace token"}
+        key={dialogMode === "reset" ? "reset-shortcut-token" : "create-shortcut-token"}
+        open={isCreateDialogOpen}
+        title={dialogMode === "reset" ? "Reset Shortcut token?" : "Create Shortcut token?"}
+        description={dialogMode === "reset"
+          ? "The current token will stop working immediately\nYour new token will be shown once"
+          : "This creates private access for your iOS Shortcut\nThe token will be shown once"}
+        confirmLabel={dialogMode === "reset" ? "Reset token" : "Create token"}
+        confirmingLabel={dialogMode === "reset" ? "Resetting" : "Creating"}
         cancelLabel="Cancel"
-        icon={isRevokeDialog ? <Trash2 /> : <RotateCcw />}
-        tone={isRevokeDialog ? "danger" : "warning"}
-        confirmTone={isRevokeDialog ? "danger" : "default"}
+        icon={dialogMode === "reset" ? <RotateCcw /> : <KeyRound />}
         isConfirming={isWorking}
-        onCancel={() => setDialogMode(null)}
-        onConfirm={isRevokeDialog ? handleRevokeToken : handleCreateToken}
+        error={error}
+        onCancel={closeDialog}
+        onConfirm={handleCreateToken}
       />
+
+      <ConfirmDialog
+        open={isRevokeDialogOpen}
+        title="Revoke Shortcut token?"
+        description="Your iOS Shortcut will stop working until you create a new token."
+        confirmLabel="Revoke token"
+        confirmingLabel="Revoking"
+        cancelLabel="Cancel"
+        icon={<Trash2 />}
+        tone="danger"
+        confirmTone="danger"
+        isConfirming={isWorking}
+        error={error}
+        onCancel={closeDialog}
+        onConfirm={handleRevokeToken}
+      />
+
+      <ConfirmDialog
+        open={isRevealDialogOpen}
+        role="dialog"
+        title="Save your Shortcut token"
+        description="Copy and save it now. It cannot be shown again."
+        confirmLabel="Done"
+        cancelLabel="Close"
+        icon={<KeyRound />}
+        error={error}
+        onCancel={closeDialog}
+        onConfirm={closeDialog}
+      >
+        <div className="auth-recovery-code-card shortcuts-token-reveal-card">
+          <div className="auth-recovery-code-card__heading">
+            <span>
+              <KeyRound aria-hidden="true" />
+              Shortcut token
+            </span>
+            <span>Shown once</span>
+          </div>
+          <code className="shortcuts-token-reveal-value">{revealedToken}</code>
+          <ActionButton
+            className={`auth-recovery-code-copy${copied ? " is-copied" : ""}`}
+            type="button"
+            onClick={() => void handleCopyToken()}
+          >
+            {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+            {copied ? "Copied" : "Copy token"}
+          </ActionButton>
+        </div>
+        <div className="auth-recovery-code-notice shortcuts-token-reveal-notice">
+          <strong>Keep it somewhere safe</strong>
+          <span>
+            Anyone with this token can add expenses to your account
+            <br />
+            Reset it immediately if it is lost or exposed
+          </span>
+        </div>
+      </ConfirmDialog>
     </>
   );
 }

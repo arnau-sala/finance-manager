@@ -282,6 +282,8 @@ export function ProfilePage({
   const [recoveryCodeResetError, setRecoveryCodeResetError] = useState<
     string | null
   >(null);
+  const [shortcutsSettingsAvailable, setShortcutsSettingsAvailable] =
+    useState<boolean | null>(null);
   const hasGoogleAccess = user.authProvider !== "PASSWORD";
   const hasEmailAccess = user.emailLoginEnabled;
   const hasUsernameAccess = user.username !== null;
@@ -1105,7 +1107,7 @@ export function ProfilePage({
             </div>
           </section>
 
-          {hasSecurityActions ? (
+          {hasSecurityActions || shortcutsSettingsAvailable !== false ? (
             <section
               className="profile-section"
               aria-labelledby="profile-security-title"
@@ -1127,11 +1129,20 @@ export function ProfilePage({
                     onClick={openRecoveryCodeDialog}
                   />
                 ) : null}
+                <ShortcutsTokenSettings
+                  onAvailabilityChange={setShortcutsSettingsAvailable}
+                  renderAction={({ label, icon, tone, onClick }) => (
+                    <ProfileActionButton
+                      label={label}
+                      icon={icon}
+                      tone={tone}
+                      onClick={onClick}
+                    />
+                  )}
+                />
               </div>
             </section>
           ) : null}
-
-          <ShortcutsTokenSettings />
 
           <section
             className="profile-section"
