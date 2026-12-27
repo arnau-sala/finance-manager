@@ -271,6 +271,26 @@ Origin protection decisions:
 - Production defaults to `https://financemanager-mobile.vercel.app`. Set `ALLOWED_ORIGINS` only to add or replace origins.
 - Disallowed browser origins receive `403 Forbidden` with `{"error":"Origin not allowed."}`.
 
+Private iOS Shortcuts access:
+
+- `SHORTCUTS_ALLOWED_USER_ID` allowlists exactly one existing account. When it
+  is unset, the token-management feature is unavailable. The account ID is an
+  API-server environment variable and is not committed to the repository.
+- Shortcut tokens are 32 cryptographically random bytes with a fixed prefix.
+  Only their SHA-256 hashes are stored. A user can have one token, valid for
+  365 days; replacing or deleting it revokes the old token immediately.
+- Bearer authentication is accepted only by `GET /shortcuts/v1/categories` and
+  `POST /shortcuts/v1/expenses`; it does not authenticate ordinary session
+  routes or expose transaction reads, edits, deletions, or account settings.
+- Both bearer routes resolve the owner from the token, require the allowlisted
+  account to remain approved, and never accept a user ID from the request.
+- Expense creation and its idempotency record are committed in one database
+  transaction. The same key and request replay the original result; reuse with
+  different details returns `409`. Keys expire after 24 hours.
+- Native Shortcuts requests omit `Origin` and browser cookies. Existing origin
+  protection remains enabled for browser mutations; no global CSRF or origin
+  exception was added for the integration.
+
 Security header decisions:
 
 - The API uses Helmet globally to send standard defensive HTTP headers.
@@ -320,6 +340,8 @@ Current limits:
 | Account deletion | 5/15min | session/IP |
 | Financial reads | 180/min | session/IP |
 | Financial writes | 60/min | session/IP |
+| Shortcut category reads | 180/min | session/IP fallback to IP |
+| Shortcut expense writes | 60/min | session/IP fallback to IP |
 | Admin routes | 120/min | session/IP |
 
 Administrative user listing security decisions:
