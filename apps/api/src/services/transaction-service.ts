@@ -1,6 +1,7 @@
 import {
   Prisma,
   type Category,
+  type CurrencyCode,
   type Transaction,
   type TransactionType,
 } from "@prisma/client";
@@ -8,6 +9,12 @@ import {
 import { formatDateOnly } from "../dates/date-only.js";
 import { db } from "../db/client.js";
 import { centsToDecimal } from "../money/cents.js";
+import {
+  CurrencyLedgerError,
+  getUsdIncomeRateBasePerUsd,
+  rebuildUsdLedger,
+  USD_CURRENCY,
+} from "./currency-ledger-service.js";
 
 export type TransactionCategory = Pick<Category, "id" | "name" | "type">;
 
@@ -27,6 +34,73 @@ export type TransactionWithCategory = Pick<
 > & {
   category: TransactionCategory;
 };
+
+export type CreateTransactionRecordInput = {
+  userId: string;
+  type: TransactionType;
+  categoryId: string;
+  description: string;
+  occurredOn: Date;
+  amountMinor: number;
+  currency: CurrencyCode;
+  baseAmountMinor?: number;
+};
+
+export async function createTransactionRecord(
+  client: Prisma.TransactionClient,
+  input: CreateTransactionRecordInput,
+) {
+  let amountCents = input.amountMinor;
+  let exchangeRateBasePerUsd: Prisma.Decimal | null = null;
+
+  if (input.currency === USD_CURRENCY) {
+    if (input.type === "INCOME") {
+      if (input.baseAmountMinor === undefined) {
+        throw new CurrencyLedgerError(
+          "INVALID_USD_INCOME_BASIS",
+          "USD income requires a EUR base amount",
+        );
+      }
+
+      amountCents = input.baseAmountMinor;
+      exchangeRateBasePerUsd = getUsdIncomeRateBasePerUsd({
+        usdAmountMinor: input.amountMinor,
+        baseAmountMinor: input.baseAmountMinor,
+      });
+    } else {
+      amountCents = 1;
+    }
+  }
+
+  const createdTransaction = await client.transaction.create({
+    data: {
+      userId: input.userId,
+      type: input.type,
+      categoryId: input.categoryId,
+      amountCents,
+      currency: input.currency,
+      ...(input.currency === USD_CURRENCY
+        ? {
+            originalAmountMinor: input.amountMinor,
+            exchangeRateBasePerUsd,
+          }
+        : {}),
+      description: input.description,
+      occurredOn: input.occurredOn,
+    },
+  });
+
+  if (input.currency === USD_CURRENCY) {
+    await rebuildUsdLedger(input.userId, client);
+  }
+
+  const transaction = await client.transaction.findUniqueOrThrow({
+    where: { id: createdTransaction.id },
+    include: { category: true },
+  });
+
+  return toTransactionResponse(transaction);
+}
 
 type TransactionDetailAggregateRow = {
   id: string;

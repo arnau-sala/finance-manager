@@ -362,6 +362,8 @@ The original technical README has been moved out of the GitHub landing page and 
 </table>
 </div>
 
+Personal iOS integration: [Apple Pay Shortcuts API, token setup, and cURL examples](docs/apple-pay-shortcuts.md).
+
 ## Local Development
 
 ```bash

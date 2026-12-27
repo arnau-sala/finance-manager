@@ -136,6 +136,17 @@ the same transaction as the password change, making every plaintext code
 single-use and enabling indexed code-only username recovery without scanning
 users.
 
+`ShortcutsAccessToken` stores one private iOS Shortcut bearer token per user.
+It persists only the SHA-256 token hash, creation/expiry timestamps, and last
+use time. The API permits only the user configured by
+`SHORTCUTS_ALLOWED_USER_ID`; deleting the user cascades the token.
+
+`ShortcutsIdempotencyKey` stores the normalized request hash and JSON success
+response for a Shortcut expense. Its `(userId, key)` unique constraint makes
+retries atomic; records expire after 24 hours and cascade on account deletion.
+The expense, USD ledger rebuild, and idempotency response are committed in the
+same Prisma transaction.
+
 `PendingPasswordReset` stores at most one email-recovery attempt per user and
 email. It distinguishes password-reset codes from Google sign-in guidance. A
 reset code is stored only as an email-bound HMAC hash and carries its expiry,
@@ -199,6 +210,7 @@ before an activation transaction replaces the currently valid hash.
 `User.updatedAt` starts as null. Prisma fills it automatically when the user is modified for the first time.
 
 Deleting a user removes transactions, currency exchanges, recovery code,
+Shortcut tokens and idempotency records,
 pending email link, email-link conflict-notice state,
 pending password reset, password-reset grant, and referenced Google auth
 actions through `ON DELETE CASCADE`, and explicitly removes any matching

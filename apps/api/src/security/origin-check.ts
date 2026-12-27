@@ -63,6 +63,9 @@ function getAllowedOrigins() {
 
 export function registerOriginCheck(app: FastifyInstance) {
   const allowedOrigins = new Set(getAllowedOrigins());
+  const usesShortcutResponse = (url: string) =>
+    url.startsWith("/shortcuts/v1/") ||
+    url.startsWith("/account/shortcuts-token");
 
   app.addHook("preHandler", async (request, reply) => {
     if (!MUTATING_METHODS.has(request.method)) {
@@ -70,6 +73,14 @@ export function registerOriginCheck(app: FastifyInstance) {
     }
 
     if (request.headers["sec-fetch-site"] === "cross-site") {
+      if (usesShortcutResponse(request.url)) {
+        return reply.code(403).send({
+          success: false,
+          message: "Origin not allowed",
+          error: { code: "ORIGIN_NOT_ALLOWED" },
+        });
+      }
+
       return reply.code(403).send({ error: "Origin not allowed" });
     }
 
@@ -86,6 +97,14 @@ export function registerOriginCheck(app: FastifyInstance) {
       !origin ||
       (!allowedOrigins.has(origin) && !isDevelopmentTunnelOrigin(origin))
     ) {
+      if (usesShortcutResponse(request.url)) {
+        return reply.code(403).send({
+          success: false,
+          message: "Origin not allowed",
+          error: { code: "ORIGIN_NOT_ALLOWED" },
+        });
+      }
+
       return reply.code(403).send({ error: "Origin not allowed" });
     }
   });

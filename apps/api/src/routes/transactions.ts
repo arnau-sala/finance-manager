@@ -31,6 +31,7 @@ import {
 } from "../services/currency-ledger-service.js";
 import {
   getTransactionDetail,
+  createTransactionRecord,
   toTransactionResponse,
 } from "../services/transaction-service.js";
 
@@ -284,18 +285,6 @@ function sendCurrencyLedgerError(reply: FastifyReply, error: unknown) {
       : 409;
 
   return reply.code(statusCode).send({ error: error.message });
-}
-
-function getUsdIncomeBaseAmountCents(input: {
-  usdAmountCents: number;
-  baseAmountCents: number;
-}) {
-  getUsdIncomeRateBasePerUsd({
-    usdAmountMinor: input.usdAmountCents,
-    baseAmountMinor: input.baseAmountCents,
-  });
-
-  return input.baseAmountCents;
 }
 
 function getTransactionListWhere(
@@ -596,71 +585,28 @@ export const transactionRoutes: FastifyPluginAsync = async (app) => {
       const occurredOn =
         parsedBody.data.date ?? parseDateOnly(getTodayDateOnly());
 
-      if (parsedBody.data.currency === "USD") {
-        try {
-          const transaction = await db.$transaction(async (client) => {
-            const baseAmountCents =
-              parsedBody.data.type === "INCOME"
-                ? getUsdIncomeBaseAmountCents({
-                    usdAmountCents: parsedBody.data.amount,
-                    baseAmountCents: parsedBody.data.baseAmount ?? 0,
-                  })
-                : 1;
-            const exchangeRateBasePerUsd =
-              parsedBody.data.type === "INCOME"
-                ? getUsdIncomeRateBasePerUsd({
-                    usdAmountMinor: parsedBody.data.amount,
-                    baseAmountMinor: baseAmountCents,
-                  })
-                : null;
-            const createdTransaction = await client.transaction.create({
-              data: {
-                userId,
-                type: parsedBody.data.type,
-                categoryId: category.id,
-                amountCents: baseAmountCents,
-                currency: USD_CURRENCY,
-                originalAmountMinor: parsedBody.data.amount,
-                exchangeRateBasePerUsd,
-                description: parsedBody.data.description,
-                occurredOn,
-              },
-            });
+      try {
+        const transaction = await db.$transaction(
+          (client) =>
+            createTransactionRecord(client, {
+              userId,
+              type: parsedBody.data.type,
+              categoryId: category.id,
+              description: parsedBody.data.description,
+              occurredOn,
+              amountMinor: parsedBody.data.amount,
+              currency: parsedBody.data.currency,
+              ...(parsedBody.data.baseAmount !== undefined
+                ? { baseAmountMinor: parsedBody.data.baseAmount }
+                : {}),
+            }),
+          writeTransactionOptions,
+        );
 
-            await rebuildUsdLedger(userId, client);
-
-            return client.transaction.findUniqueOrThrow({
-              where: { id: createdTransaction.id },
-              include: { category: true },
-            });
-          }, writeTransactionOptions);
-
-          return reply.code(201).send({
-            transaction: toTransactionResponse(transaction),
-          });
-        } catch (error) {
-          return sendCurrencyLedgerError(reply, error);
-        }
+        return reply.code(201).send({ transaction });
+      } catch (error) {
+        return sendCurrencyLedgerError(reply, error);
       }
-
-      const transaction = await db.transaction.create({
-        data: {
-          userId,
-          type: parsedBody.data.type,
-          categoryId: category.id,
-          amountCents: parsedBody.data.amount,
-          currency: BASE_CURRENCY,
-          description: parsedBody.data.description,
-          occurredOn,
-        },
-      });
-
-      return reply.code(201).send({
-        transaction: toTransactionResponse({
-          ...transaction,
-          category,
-        }),
-      });
     },
   );
 
