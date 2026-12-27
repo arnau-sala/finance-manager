@@ -79,17 +79,45 @@ model User {
   createdAt             DateTime     @default(now())
   updatedAt             DateTime?    @updatedAt
 
-  transactions            Transaction[]
-  transactionGroups       TransactionGroup[]
-  currencyExchanges       CurrencyExchange[]
-  recoveryCode            AccountRecoveryCode?
-  pendingEmailLink        PendingEmailLink?
-  pendingEmailUnlink      PendingEmailUnlink?
-  emailLinkConflictNotice EmailLinkConflictNotice?
-  pendingPasswordReset    PendingPasswordReset?
-  passwordResetGrant      PasswordResetGrant?
-  googleAuthActions       PendingGoogleAuthAction[]
-  feedbackEntries         FeedbackEntry[]
+  transactions              Transaction[]
+  transactionGroups         TransactionGroup[]
+  currencyExchanges         CurrencyExchange[]
+  recoveryCode              AccountRecoveryCode?
+  pendingEmailLink          PendingEmailLink?
+  pendingEmailUnlink        PendingEmailUnlink?
+  emailLinkConflictNotice   EmailLinkConflictNotice?
+  pendingPasswordReset      PendingPasswordReset?
+  passwordResetGrant        PasswordResetGrant?
+  googleAuthActions         PendingGoogleAuthAction[]
+  feedbackEntries           FeedbackEntry[]
+  shortcutsAccessToken      ShortcutsAccessToken?
+  shortcutsIdempotencyKeys  ShortcutsIdempotencyKey[]
+}
+
+model ShortcutsAccessToken {
+  id         String    @id @default(cuid())
+  userId     String    @unique
+  tokenHash  String    @unique @db.Char(64)
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  lastUsedAt DateTime?
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+}
+
+model ShortcutsIdempotencyKey {
+  id          String   @id @default(cuid())
+  userId      String
+  key         String   @db.VarChar(128)
+  requestHash String   @db.Char(64)
+  response    Json
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@index([userId, expiresAt])
 }
 
 model PendingRegistration {

@@ -58,6 +58,7 @@ import {
 } from "../auth/EmailVerificationCodeInput";
 import { LegalNoticeScreen } from "../auth/LegalNoticeScreen";
 import { validateAccountPassword } from "../auth/password-validation";
+import { ShortcutsTokenSettings } from "./ShortcutsTokenSettings";
 
 type ProfilePageProps = {
   user: SessionUser;
@@ -1129,6 +1130,8 @@ export function ProfilePage({
               </div>
             </section>
           ) : null}
+
+          <ShortcutsTokenSettings />
 
           <section
             className="profile-section"

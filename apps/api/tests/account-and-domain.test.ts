@@ -34,6 +34,7 @@ import {
   getNetWorthSeries,
 } from "../src/services/net-worth-service.js";
 import {
+  createTransactionRecord,
   getTransactionDetail,
   toTransactionResponse,
 } from "../src/services/transaction-service.js";
@@ -122,6 +123,66 @@ describe("pagination", () => {
 });
 
 describe("API response mapping", () => {
+  it("creates an EUR transaction through the shared transaction writer", async () => {
+    const occurredOn = new Date("2026-08-05T00:00:00.000Z");
+    const createdAt = new Date("2026-08-05T09:30:00.000Z");
+    const transaction = {
+      id: "tx-eur",
+      userId: "user-1",
+      type: "EXPENSE" as const,
+      categoryId: "expense-groceries",
+      amountCents: 1299,
+      currency: "EUR" as const,
+      originalAmountMinor: null,
+      exchangeRateBasePerUsd: null,
+      description: "Groceries",
+      occurredOn,
+      createdAt,
+      category: {
+        id: "expense-groceries",
+        name: "Groceries",
+        type: "EXPENSE" as const,
+      },
+    };
+    const create = vi.fn().mockResolvedValue({ id: transaction.id });
+    const findUniqueOrThrow = vi.fn().mockResolvedValue(transaction);
+    const client = {
+      transaction: { create, findUniqueOrThrow },
+    };
+
+    const result = await createTransactionRecord(client as never, {
+      userId: "user-1",
+      type: "EXPENSE",
+      categoryId: "expense-groceries",
+      description: "Groceries",
+      occurredOn,
+      amountMinor: 1299,
+      currency: "EUR",
+    });
+
+    expect(create).toHaveBeenCalledWith({
+      data: {
+        userId: "user-1",
+        type: "EXPENSE",
+        categoryId: "expense-groceries",
+        amountCents: 1299,
+        currency: "EUR",
+        description: "Groceries",
+        occurredOn,
+      },
+    });
+    expect(findUniqueOrThrow).toHaveBeenCalledWith({
+      where: { id: "tx-eur" },
+      include: { category: true },
+    });
+    expect(result).toMatchObject({
+      id: "tx-eur",
+      amount: "12.99",
+      currency: "EUR",
+      description: "Groceries",
+    });
+  });
+
   it("serializes authenticated users without exposing private fields", () => {
     const response = toAuthenticatedUserResponse({
       id: "user-1",

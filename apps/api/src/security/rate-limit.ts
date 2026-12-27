@@ -34,12 +34,25 @@ export function registerRateLimit(app: FastifyInstance) {
     max: 300,
     timeWindow: "1 minute",
     keyGenerator: (request) => request.ip,
-    errorResponseBuilder: (_request, context) => ({
-      statusCode: context.statusCode,
-      error: "Too many requests",
-      message: `Rate limit exceeded\nRetry in ${context.after}`,
-      retryAfter: context.after,
-    }),
+    errorResponseBuilder: (request, context) => {
+      if (
+        request.url.startsWith("/shortcuts/v1/") ||
+        request.url.startsWith("/account/shortcuts-token")
+      ) {
+        return {
+          success: false,
+          message: `Rate limit exceeded. Retry in ${context.after}.`,
+          error: { code: "RATE_LIMITED", retryAfter: context.after },
+        };
+      }
+
+      return {
+        statusCode: context.statusCode,
+        error: "Too many requests",
+        message: `Rate limit exceeded\nRetry in ${context.after}`,
+        retryAfter: context.after,
+      };
+    },
   });
 }
 

@@ -107,6 +107,17 @@ Transactions:
 - `PATCH /transactions/:id`
 - `DELETE /transactions/:id`
 
+Private iOS Shortcuts integration:
+
+- `GET /account/shortcuts-token` (session-authenticated token status)
+- `POST /account/shortcuts-token` (create or rotate; returns the raw token once)
+- `DELETE /account/shortcuts-token` (revoke)
+- `GET /shortcuts/v1/categories` (scoped bearer token)
+- `POST /shortcuts/v1/expenses` (scoped bearer token and idempotency key)
+
+See [Apple Pay Shortcuts API](apple-pay-shortcuts.md) for the production base
+URL, exact response shapes, validation rules, token lifecycle, and cURL examples.
+
 Currency:
 
 - `GET /currency/wallets/usd`
